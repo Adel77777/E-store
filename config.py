@@ -9,3 +9,4 @@ class Config:
     ACCENT_COLOR = "#FF5733"
     SHOP_DESCRIPTION = "Welcome to My E-Store! We offer a wide range of products to meet your needs."
     BACKGROUND_COLOR = "#F5F5F5"
+    DELEVIRY_FEE = 500

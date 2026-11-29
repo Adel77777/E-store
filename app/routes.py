@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template
+from flask import( Blueprint, render_template, current_app, abort, request, redirect, url_for, flash, session)
 from .extensions import db
-from .models import Product
+from .models import Product, Variant, Order, OrderItem
+from .wilayas import WILAYAS
 
 main = Blueprint('main', __name__)
 
