@@ -9,11 +9,18 @@
 </head>
 <body>
     <header class="site-header">
-        <a href="{{ url_for('main.index') }}" >{{ My_App }}</a>
+        <a href="{{ url_for('main.index') }}" >{{ shop_name }}</a>
         <nav><a href="{{ url_for('main.shop') }}">Shop</a></nav>
     </header>
 
     <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash">
+                    {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         {% block content %}
         {% endblock %}
     </main>
@@ -21,5 +28,7 @@
     <footer class="site-footer">
         <p>&copy; 2026 {{ My_App }}. &middot; Demo Store. All rights reserved.</p>
     </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </body>
 </html>

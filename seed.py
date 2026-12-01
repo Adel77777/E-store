@@ -19,7 +19,7 @@ with app.app_context():
             )
             for color in COLORS:
                 for size in SIZES:
-                    product.variants.append(Variant(color=color, size=size, stock=random.choice([0, 0, 2, 5])))
+                    product.variants.append(Variant(color=color, size=size, stock=random.choice([1, 2, 4, 6])))
             db.session.add(product)
         db.session.commit()
         print("Database seeded successfully.", len(NAMES), "products added.")

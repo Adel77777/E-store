@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Thank you - {{ shop_name }} {% endblock %}
+{% block content %}
+<section class="thanks">
+    <h1>Thank you, {{order.name}}</h1>
+    <p>Your order <strong>{{order.id}}</strong> has been received. we will call you on <strong>{{order.phone}}</strong>to confirm it.</p>
+
+    <ul>
+        {% for i in order.items %}
+        <li>{{i.name}} ({{i.color}}, {{i.size}}) &times; {{i.quantity}}</li>
+        {% endfor %}
+    </ul>
+    <p>Delivery : {{ "{:,}".format(order.delivery_fee) }} DA</p>
+    <p><strong>Total to pay on delivery: {{ "{:,}".format(order.total_price) }} DA</strong></p>
+    <a href="{{url_for('main.shop')}}" class="button">Continue Shopping</a>
+
+</section>
+{% endblock %}

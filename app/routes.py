@@ -1,3 +1,4 @@
+import re
 from flask import( Blueprint, render_template, current_app, abort, request, redirect, url_for, flash, session)
 from .extensions import db
 from .models import Product, Variant, Order, OrderItem
@@ -33,7 +34,7 @@ def product(product_id):
     in_stock = [v for v in item.variants if v.stock > 0]
     colors = sorted({v.color for v in in_stock})
     sizes = sorted({v.size for v in in_stock})
-    return render_template('product.html', product=item, colors=colors, sizes=sizes)
+    return render_template('product.html', product=item, colors=colors, sizes=sizes, wilayas=WILAYAS)
 
 @main.route('/order', methods=['POST'])
 def create_order():
@@ -85,10 +86,14 @@ def create_order():
 
     db.session.add(order)
     db.session.commit()
+    session["last_order"] = order.id
+    return redirect(url_for("main.thanks", order_id=order.id))
 
-@main.route('/Merci/<int:order_id>')
-def thank_you(order_id):
+@main.route('/thanks/<int:order_id>')
+def thanks(order_id):
     if session.get('last_order') != order_id:
         abort(404)
-    order = db.get_or(Order, order_id)
+    order = db.get_or_404(Order, order_id)
+    return render_template('thanks.html', order=order)
+    
 

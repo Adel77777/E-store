@@ -1,5 +1,5 @@
 from .extensions import db
-from time import datetime, timezone
+from datetime import datetime, timezone
 
 class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -27,6 +27,7 @@ class Order(db.Model):
     wilaya = db.Column(db.String(100), nullable=False)
     commune = db.Column(db.String(100), nullable=False)
     address = db.Column(db.String(200), nullable=False)
+    delivery_fee = db.Column(db.Integer, nullable=False)
     total_price = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.now(timezone.utc), nullable=False)
     status = db.Column(db.String(20), default='new', nullable=False, index=True)
