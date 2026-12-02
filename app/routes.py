@@ -3,6 +3,8 @@ from flask import( Blueprint, render_template, current_app, abort, request, redi
 from .extensions import db
 from .models import Product, Variant, Order, OrderItem
 from .wilayas import WILAYAS
+from .telegram import notify_new_order
+
 
 main = Blueprint('main', __name__)
 
@@ -86,6 +88,9 @@ def create_order():
 
     db.session.add(order)
     db.session.commit()
+
+    notify_new_order(order)
+    
     session["last_order"] = order.id
     return redirect(url_for("main.thanks", order_id=order.id))
 
