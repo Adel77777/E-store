@@ -1,0 +1,35 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<h1>Welcome to your Dashboard</h1>
+
+<div class="stats">
+    <div class="stat"><span>{{ stats.new_orders }}</span>New Orders</div>
+    <div class="stat"><span>{{ stats.total_orders }}</span>Total Orders</div>
+    <div class="stat"><span>{{ stats.total_products }}</span>Products</div>
+</div>
+
+<h2>Recent Orders</h2>
+{% if recent %}
+<div class="table-wrap">
+    <table class="table">
+        <tr><th>#</th><th>Customer</th><th>Wilaya</th><th>Phone</th><th>Total</th><th>Status</th></tr>
+        {% for o in recent %}
+            <tr>
+            <td>{{ o.id }}</td>
+            <td>{{ o.name }}</td>
+            <td>{{ o.wilaya }}</td>
+            <td>{{ o.phone }}</td>
+            <td>{{ "{:,}".format(o.total_price) }} DA</td>
+            <td>{{ o.status }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% else %}
+<p class="muted">No recent orders.</p>
+{% endif %}
+{% endblock %}

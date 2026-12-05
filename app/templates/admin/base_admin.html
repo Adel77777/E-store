@@ -5,10 +5,28 @@
     <meta name='viewport' content='width=device-width, initial-scale=1'>
     <meta name="robots" content="noindex">
     <title>{%  block title %}Admin{% endblock %} - {{ shop_name }} </title>
-    <link rel='stylesheet' href='main.css'>
+    <style>:root { --accent: {{ accent_color }}; }</style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
     {% if session.get('admin_id') %}
-    <header 
+    <header class="site-header">
+        <a href="{{url_for('admin.dashboard') }}" class="brand">Admin Dashboard</a>
+        <nav class="admin-nav">
+            <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+            <form method="post" action="{{ url_for('admin.logout') }}" class="inline">
+                <button type="submit" class="link-button">Log out</button>
+            </form>
+        </nav>
+    </header>
+    {% endif %}
+    <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash"> {% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
 </body>
 </html>

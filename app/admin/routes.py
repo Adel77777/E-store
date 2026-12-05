@@ -1,6 +1,6 @@
-from functool import wraps
+from functools import wraps
 from flask import Blueprint, request, url_for, redirect, flash, session, render_template
-from wrkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash
 from ..models import Admin, Order, Product
 
 admin = Blueprint('admin', __name__)
