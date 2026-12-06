@@ -7,9 +7,11 @@ def create_app():
     app.config.from_object(Config)
     
     db.init_app(app)
-
     from .routes import main
+    from .admin.routes import admin
+
     app.register_blueprint(main)
+    app.register_blueprint(admin, url_prefix='/admin')
 
     @app.context_processor
     def inject_shop():

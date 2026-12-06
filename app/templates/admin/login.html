@@ -1,0 +1,15 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Admin Login{% endblock %}
+{% block content %}
+<section class="login-box">
+    <h1>Admin Login</h1>
+    <form method="post">
+        <label for="username">Username:</label>
+        <input type="text" id="username" name="username" required autofocus>
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" required>
+
+        <button type="submit" class="button">Login</button>
+    </form>
+</section>
+{% endblock %}
