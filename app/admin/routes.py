@@ -1,7 +1,9 @@
 from functool import wraps
 from flask import Blueprint, request, url_for, redirect, flash, session, render_template
 from wrkzeug.security import check_password_hash
-from ..models import Admin, Order, Product
+from ..extensions import db
+from sqlalchemy import func
+from ..models import Admin, Order, Product, Variant
 
 admin = Blueprint('admin', __name__)
 
@@ -46,7 +48,35 @@ def dashboard():
     }
     recent = Order.query.order_by(Order.created_at.desc()).limit(5).all()
     return render_template('admin/dashboard.html', stats=stats, recent=recent)
-    
+
+STATUSES = ['new', 'processing', 'shipped', 'delivered', 'cancelled']
+
+def stock_adjust(order, direction):
+    lines = []
+    for item in order.items:
+        variant = Variant.query.filter_by(product_id=item.product_id, color=item.color, size=item.size).first()
+        lines.append((variant, item.quantity))
+
+    if direction < 0 and any(v is None or v.stock < quantity for v, quantity in lines):
+        return False
+    for variant, quantity in lines:
+        if variant is not None:
+            variant.stock += direction * quantity
+    return True
+
+@admin.route('/orders')
+@login_required
+def orders():
+    status = request.args.get("status", "")
+    page = request.args.get("page", 1, type=int)
+    query = Order.query.order_by(Order.id.desc())
+
+    if status in STATUSES:
+        query = query.filter_by(status=status)
+    else:
+        status = ""
+
+
 
 
 
