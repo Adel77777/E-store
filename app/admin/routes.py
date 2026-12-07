@@ -80,6 +80,40 @@ def orders():
         query = query.filter_by(status=status)
     else:
         status = ""
+    
+    pagination = query.paginate(page=page, per_page=10, error_out=False)
+    counts = dict(db.session.query(Order.status, func.count(Order.id)).group_by(Order.status).all())
+    return render_template('admin/orders.html', pagination=pagination, counts=counts, current_status=status, statuses=STATUSES)
+
+@admin.route('/orders/<int:order_id>')
+@login_required
+def order_detail(order_id):
+    order = db.get_or_404(Order, order_id)
+    return render_template('admin/order_detail.html', order=order, statuses=STATUSES)
+
+@admin.route('/orders/<int:order_id>/status', methods=['POST'])
+@login_required
+def update_status(order_id):
+    order = db.get_or_404(Order, order_id)
+    back = redirect(url_for('admin.order_detail', order_id=order_id))
+
+    new_status = request.form.get('status', '')
+    if new_status not in STATUSES:
+        flash("unkown status")
+        return back
+    if new_status == order.status:
+        return back
+    if new_status == 'cancelled':
+        stock_adjust(order, +1)
+    elif order.status == 'cancelled':
+        if not stock_adjust(order, -1):
+            flash("Not enough stock to restore this order")
+            return back
+    
+    order.status = new_status
+    db.session.commit()
+    flash(f"Order #{order.id} status update to {new_status}.")
+    return back
 
 
 

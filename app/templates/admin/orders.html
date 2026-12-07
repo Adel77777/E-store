@@ -1,0 +1,49 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+
+<h1>Orders</h1>
+
+<div class="filters">
+    <a href="{{url_for('admin.orders')}}" class="filter {{ 'active' if not current}}">All</a>
+    {% for status in statuses %}
+        <a href="{{url_for('admin.orders', status=status)}}" class="filter {{ 'active' if current == status}}">{{ status|capitalize }} ({{ counts.get(status, 0) }})</a>
+    {% endfor %}
+</div>
+{% if pagination.items %}
+<div class="table-wrap">
+    <table class="table">
+        <tr>
+            <th>#</th><th>Date</th><th>Customer</th><th>Phone</th>
+            <th>Wilaya</th><th>Total</th><th>Status</th>
+        </tr>
+        {% for o in pagination.items %}
+        <tr>
+            <td><a href="{{ url_for('admin.order_detail', order_id=o.id) }}" >#{{ o.id }}</a></td>
+            <td>{{ o.created_at|localtime }}</td>
+            <td>{{ o.name }}</td>
+            <td>{{ o.phone }}</td>
+            <td>{{ o.wilaya }}</td>
+            <td>{{ "{:.}".format(o.total_price) }} DA</td>
+            <td><span class="status status-{{o.status}}">{{o.status}}</span></td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% if pagination.pages > 1 %}
+<div>
+    {% if pagination.has_prev %}
+        <a href="{{ url_for('admin.orders', page=pagination.prev_num, status = current or None) }}">&larr; Previous</a>
+    {% endif %}
+    <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+        <a href="{{ url_for('admin.orders', page=pagination.next_num, status = current or None) }}">Next &rarr;</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+    <p class="muted">No orders yet.</p>
+{% endif %}
+{% endblock %}
