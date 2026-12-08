@@ -24,7 +24,7 @@
             <td>{{ o.name }}</td>
             <td>{{ o.phone }}</td>
             <td>{{ o.wilaya }}</td>
-            <td>{{ "{:.}".format(o.total_price) }} DA</td>
+            <td>{{ "{:.2f}".format(o.total_price) }} DA</td>
             <td><span class="status status-{{o.status}}">{{o.status}}</span></td>
         </tr>
         {% endfor %}

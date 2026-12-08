@@ -1,14 +1,9 @@
 from functools import wraps
 from flask import Blueprint, request, url_for, redirect, flash, session, render_template
-<<<<<<< HEAD
-from wrkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash
 from ..extensions import db
 from sqlalchemy import func
 from ..models import Admin, Order, Product, Variant
-=======
-from werkzeug.security import check_password_hash
-from ..models import Admin, Order, Product
->>>>>>> 4fb4eb25d7dcf5af8ee31c8d10a9e1ab67e5ee7f
 
 admin = Blueprint('admin', __name__)
 

@@ -1,3 +1,60 @@
 {% extends "admin/base_admin.html" %}
 {% block title %}Order #{{ order.id }}{% endblock %}
 {% block content %}
+<p><a href="{{ url_for('admin.orders')}}">&larr; All Orders</a></p>
+
+<h1>Order #{{ order.id }}
+    <span class="status status-{{ order.status }}">{{ order.status }}</span>
+</h1>
+<p class="muted"> Placed on {{ order.created_at|localtime }}</p>
+
+<div class="detail-grid">
+    <section class="panel">
+        <h2>Customer</h2>
+        <p><strong>{{ order.name }}</strong></p>
+        <p><a href="tel:{{ order.phone }}">{{ order.phone }}</a></p>
+        <p>{{ order.wilaya }}{% if order.commune %} - {{ order.commune }}{%endif%}</p>
+        <p>{{ order.address }}</p>
+    </section>
+
+    <section class="panel">
+        <h2>Status</h2>
+        <form method="post" action="{{url_for('admin.update_status', order_id=order.id)}}">
+            <select name="status">
+                {% for status in statuses %}
+                    <option value="{{status}}" {{ 'selected' if status == order.status}}>{{ status|capitalize }}</option>
+                {%endfor%}
+            </select>
+            <button type="submit" class="button">Update</button>
+        </form>
+        <p class="muted">Cancelling an order puts it back in stock.</p>
+    </section>
+</div>
+
+<h2>Items</h2>
+<div class="table-wrap">
+    <table class="table">
+        <tr>
+            <th>Product</th><th>Color</th><th>Size</th><th>Quantity</th><th>Unit Price</th><th>Subtotal</th>
+        </tr>
+        {% for i in order.items %}
+        <tr>
+            <td>{{ i.name }}</td>
+            <td>{{ i.color }}</td>
+            <td>{{ i.size }}</td>
+            <td>{{ i.quantity }}</td>
+            <td>{{ "{:,}".format(i.unit_price) }} DA</td>
+            <td>{{ "{:,}".format(i.unit_price * i.quantity) }} DA</td>
+        </tr>
+        {%endfor%}
+        <tr>
+            <td colspan="5">Delivery</td>
+            <td>{{ "{:,}".format(order.delivery_fee) }} DA</td>
+        </tr>
+        <tr>
+            <td colspan="5"><strong>Total to collect</strong></td>
+            <td><strong>{{ "{:,}".format(order.total_price) }} DA</strong></td>
+        </tr>
+    </table>
+</div>
+{%endblock%}

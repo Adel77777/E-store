@@ -14,6 +14,7 @@
         <a href="{{url_for('admin.dashboard') }}" class="brand">Admin Dashboard</a>
         <nav class="admin-nav">
             <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin.orders') }}">Orders</a>
             <form method="post" action="{{ url_for('admin.logout') }}" class="inline">
                 <button type="submit" class="link-button">Log out</button>
             </form>

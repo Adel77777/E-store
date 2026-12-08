@@ -18,8 +18,8 @@
     <table class="table">
         <tr><th>#</th><th>Customer</th><th>Wilaya</th><th>Phone</th><th>Total</th><th>Status</th></tr>
         {% for o in recent %}
-            <tr>
-            <td>{{ o.id }}</td>
+        <tr>
+            <td><a href="{{ url_for('admin.order_detail', order_id=o.id) }}">#{{ o.id }}</a></td>
             <td>{{ o.name }}</td>
             <td>{{ o.wilaya }}</td>
             <td>{{ o.phone }}</td>
