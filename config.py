@@ -16,3 +16,7 @@ class Config:
 
     TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
     TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+
+    WTF_CSRF_TIME_LIMIT = None
+
+    

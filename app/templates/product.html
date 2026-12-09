@@ -10,6 +10,7 @@
 
         {% if colors %}
         <form method="POST" action="{{ url_for('main.create_order') }}" class="order-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="product_id" value="{{product.id}}">
             <input type="hidden" name="color" id="color-input" >
             <input type="hidden" name="size" id="size-input">

@@ -3,7 +3,7 @@ from flask import Blueprint, request, url_for, redirect, flash, session, render_
 from werkzeug.security import check_password_hash
 from ..extensions import db
 from sqlalchemy import func
-from ..models import Admin, Order, Product, Variant
+from ..models import Admin, Order, OrderItem, Product, Variant
 
 admin = Blueprint('admin', __name__)
 
@@ -45,9 +45,11 @@ def dashboard():
         'total_orders': Order.query.count(),
         'total_products': Product.query.count(),
         'new_orders': Order.query.filter_by(status='new').count(),
+        'in_stock': db.session.query( func.coalesce(func.sum(Variant.stock), 0)).scalar();
     }
     recent = Order.query.order_by(Order.created_at.desc()).limit(5).all()
-    return render_template('admin/dashboard.html', stats=stats, recent=recent)
+    low_stock = (Variant.query.join(Product).filter(Product.is_active.is_(True), Variant.stock.between(1,2)).order_by(Variant.Stock, Variant.product_id).limit(10).all())
+    return render_template('admin/dashboard.html', stats=stats, recent=recent, low_stock=low_stock)
 
 STATUSES = ['new', 'processing', 'shipped', 'delivered', 'cancelled']
 

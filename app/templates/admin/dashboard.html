@@ -10,7 +10,26 @@
     <div class="stat"><span>{{ stats.new_orders }}</span>New Orders</div>
     <div class="stat"><span>{{ stats.total_orders }}</span>Total Orders</div>
     <div class="stat"><span>{{ stats.total_products }}</span>Products</div>
+    <div class="stat"><span>{{ stats.in_stock }}</span>In Stock</div>
 </div>
+<h2>Low stock</h2>
+{% if low_stock %}
+<div>
+    <table>
+        <tr><th>Product</th><th>Color</th><th>Size</th><th>Left</th></tr>
+        {% for v in low_stock %}
+        <tr>
+            <td><a href="{{url_for('admin.product_form', product_id=v.product_id)}}">{{ v.product.name }}</a></td>
+            <td>{{ v.color }}</td>
+            <td>{{ v.size }}</td>
+            <td>{{ v.stock }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% else %}
+<p>Stock is full</p>
+{%endif%}
 
 <h2>Recent Orders</h2>
 {% if recent %}

@@ -20,6 +20,7 @@
     <section class="panel">
         <h2>Status</h2>
         <form method="post" action="{{url_for('admin.update_status', order_id=order.id)}}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <select name="status">
                 {% for status in statuses %}
                     <option value="{{status}}" {{ 'selected' if status == order.status}}>{{ status|capitalize }}</option>

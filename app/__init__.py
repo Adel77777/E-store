@@ -1,5 +1,5 @@
 from flask import Flask
-from .extensions import db
+from .extensions import db, csrf
 from config import Config
 from datetime import timedelta
 
@@ -8,6 +8,7 @@ def create_app():
     app.config.from_object(Config)
     
     db.init_app(app)
+    csrf.init_app(app)
     from .routes import main
     from .admin.routes import admin
 
