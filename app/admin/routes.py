@@ -3,7 +3,7 @@ from flask import Blueprint, request, url_for, redirect, flash, session, render_
 from werkzeug.security import check_password_hash
 from ..extensions import db
 from sqlalchemy import func
-from ..models import Admin, Order, OrderItem, Product, Variant
+from ..models import Admin, Order, Product, Variant, OrderItem
 
 admin = Blueprint('admin', __name__)
 
@@ -45,11 +45,9 @@ def dashboard():
         'total_orders': Order.query.count(),
         'total_products': Product.query.count(),
         'new_orders': Order.query.filter_by(status='new').count(),
-        'in_stock': db.session.query( func.coalesce(func.sum(Variant.stock), 0)).scalar();
     }
     recent = Order.query.order_by(Order.created_at.desc()).limit(5).all()
-    low_stock = (Variant.query.join(Product).filter(Product.is_active.is_(True), Variant.stock.between(1,2)).order_by(Variant.Stock, Variant.product_id).limit(10).all())
-    return render_template('admin/dashboard.html', stats=stats, recent=recent, low_stock=low_stock)
+    return render_template('admin/dashboard.html', stats=stats, recent=recent)
 
 STATUSES = ['new', 'processing', 'shipped', 'delivered', 'cancelled']
 
@@ -111,6 +109,168 @@ def update_status(order_id):
     db.session.commit()
     flash(f"Order #{order.id} status update to {new_status}.")
     return back
+
+
+FORM_FIELDS = ('name', 'price', 'description', 'image', 'colors', 'sizes')
+
+
+def parse_colors(text):
+    seen = {}
+    for part in text.split(","):
+        name = part.strip()
+        if name and name.lower() not in seen:
+            seen[name.lower()] = name
+    return list(seen.values())
+
+
+def parse_sizes(text):
+        sizes = set()
+        for token in text.replace(" ", "").split(","):
+            if not token:
+                continue
+            if "-" in token:
+                start, _, end = token.partition("-")
+                if not (start.isdigit() and end.isdigit()):
+                    return None
+                start, end = int(start), int(end)
+                if start > end:
+                    return None
+                sizes.update(range(start, end + 1))
+            elif token.isdigit():
+                sizes.add(int(token))
+            else:
+                return None
+        if any(s < 15 or s > 60 for s in sizes):
+            return None
+        return sorted(sizes)
+
+
+def form_values(product):
+    if product is None:
+        return {'name': '', 'price': '', 'description': '',
+                'image': '', 'colors': '', 'sizes': '', 'is_active': True}
+    return {
+        'name': product.name,
+        'price': product.price,
+        'description': product.description or '',
+        'image': product.image or '',
+        'colors': ', '.join(sorted({v.color for v in product.variants})),
+        'sizes': ', '.join(str(s) for s in sorted({v.size for v in product.variants})),
+        'is_active': product.is_active, 
+    }
+
+def stock_context(product):
+    variants = product.variants if product else []
+    return {
+        'colors_list': sorted({v.color for v in variants}),
+        'sizes_list': sorted({v.size for v in variants}),
+        'grid': {(v.color, v.size): v for v in variants},
+    }
+
+@admin.route('/products')
+@login_required
+def products():
+    items = Product.query.order_by(Product.id.desc()).all()
+    return render_template('admin/products.html', products=items)
+
+
+@admin.route('/products/new', methods=['GET', 'POST'])
+@admin.route('/products/<int:product_id>/edit', methods=['GET', 'POST'])
+@login_required
+def product_form(product_id=None):
+    product = db.get_or_404(Product, product_id) if product_id else None
+    is_new = product is None
+
+    if request.method == 'POST':
+        values = {f: request.form.get(f,"").strip() for f in FORM_FIELDS}
+        values['is_active'] = 'is_active' in request.form
+        price = request.form.get('price', type=int)
+        colors = parse_colors(values['colors'])
+        sizes = parse_sizes(values['sizes'])
+
+        error = None
+        if not values['name'] or len(values['name']) > 120:
+            error = 'enter a name.'
+        elif price is None or price <= 0:
+            error = 'enter a valid price.'
+        elif not colors or any(len(c) > 30 for c in colors):
+            error = 'choose at least one color.'
+        elif not sizes:
+            error = 'choose a size.'
+        elif len(colors) * len(sizes) > 200:
+            error = "Too many color and size combinations."
+        elif len(values["image"]) > 300:
+            error = "The image link is too long."
+
+        if error:
+            flash(error)
+            return render_template('admin/product_form.html', product=product, values=values, **stock_context(product))
+        if is_new:
+            product = Product()
+            db.session.add(product)
+
+        product.name = values['name']
+        product.price = price
+        product.description = values['description']
+        product.image = values['image'] or None
+        product.is_active = values['is_active']
+
+    # stock numbers
+        for v in product.variants:
+            quantity = request.form.get(f'stock_{v.id}', type = int)
+            if quantity is not None:
+                v.stock = max(quantity, 0)
+
+        keep_colors = {c.lower() for c in colors}
+        for v in list(product.variants):
+            if v.color not in keep_colors or v.sizes not in sizes:
+                product.variants.remove(v)
+
+    # adding new colors/sizes combination when stock is 0
+
+        existing = {(v.color.lower(), v.size) for v in product.variants}
+        for color in colors:
+            for size in sizes:
+                if (color.lower(), size) not in existing:
+                    product.variants.append(Variant(color=color, size=size, stock=0))
+
+        db.session.commit()
+
+        if is_new:
+            flash('Produit created, add colors & sizes for each stock')
+            return redirect(url_for('admin.product_form', product_id=product_id))
+        flash('Product successfuly saved.')
+        return redirect(url_for('admin.products'))
+
+    return render_template('admin/product_form.html', product=product, values=form_values(product), **stock_context(product))
+
+@admin.route('/product/<int:product_id>/toggle', methods=['POST'])
+@login_required
+def product_toggle(product_id):
+    product = db.get_or_404(Product, product_id)
+    product.is_active = not product.is_active
+    db.session.commit()
+    flash(f'{product.name} is now {'visible' if product.is_active else 'hidden'}')
+    return redirect(url_for('admin.products'))
+
+@admin.route('/products/<int:product_id>/delete', methods=['POST'])
+@login_required
+def product_delete(product_id):
+    product=db.get_or_404(Product, product_id)
+    name = product.name
+    if OrderItem.query.filter_by(product_id=product_id).first():
+        flash('this product has orders, hide it instead')
+        return redirect(url_for('admin.products'))
+    db.session.delete(product)
+    db.session.commit()
+    flash(f'{name} deleted.')
+    return redirect(url_for('admin.products'))
+
+
+    
+    
+
+
 
 
 
