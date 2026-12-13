@@ -212,7 +212,7 @@ def product_form(product_id=None):
         product.name = values['name']
         product.price = price
         product.description = values['description']
-        product.image = values['image'] or None
+        product.image = values['image'] or "https://placehold.co/600x600/png?text=No+photo"
         product.is_active = values['is_active']
 
     # stock numbers
@@ -223,7 +223,7 @@ def product_form(product_id=None):
 
         keep_colors = {c.lower() for c in colors}
         for v in list(product.variants):
-            if v.color not in keep_colors or v.sizes not in sizes:
+            if v.color not in keep_colors or v.size not in sizes:
                 product.variants.remove(v)
 
     # adding new colors/sizes combination when stock is 0

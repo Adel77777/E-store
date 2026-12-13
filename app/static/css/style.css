@@ -1,5 +1,7 @@
 :root { --bg: #ffffff; --text: #111827; --muted: #6b7280; --border: #e5e7eb; --radius: 12px; }
 
+/* ##################################### --CLIENT SIDE STYLING-- ########################################### */
+
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; color: var(--text); background: var(--bg); }
 a { color: inherit; text-decoration: none; }
@@ -52,7 +54,7 @@ a { color: inherit; text-decoration: none; }
 .flash p { margin: 0; }
 .thanks { max-width: 600px; }
 
-/* ############################ ADMIN STYLES ############################ */
+/* ########################################### ADMIN DASHBOARD STYLES ########################################### */
 
 .login-box { max-width: 380px; margin: 3rem auto; }
 .login-box label { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
@@ -98,3 +100,26 @@ a { color: inherit; text-decoration: none; }
 .table a { color: var(--accent); font-weight: 600; }
 
 @media (min-width: 768px) { .detail-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ########################################### --STYLING FOR ADMIN CONTROL PANEL-- ###########################################*/
+
+.stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+
+.admin-form { max-width: 720px; }
+.admin-form label { display: block; margin: .85rem 0 .25rem; font-weight: 600; }
+.admin-form input[type="text"],
+.admin-form input[type="number"],
+.admin-form textarea {
+  width: 100%; padding: .7rem; font-size: 1rem; font-family: inherit;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.admin-form .check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+.admin-form .button { border: 0; cursor: pointer; margin-top: 1.25rem; font-size: 1.05rem; }
+.admin-form .stock-table input[type="number"] {
+  width: 4.5rem; padding: .4rem; text-align: center; font-size: 1rem;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+
+.button.small { padding: .4rem .8rem; font-size: .9rem; margin-left: .75rem; vertical-align: middle; }
+.row-actions { display: flex; gap: .75rem; align-items: center; }
+.link-button.danger { color: #b91c1c; }

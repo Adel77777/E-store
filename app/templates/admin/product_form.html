@@ -1,0 +1,57 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}{{ 'Edit product' if product else 'New product' }}{% endblock %}
+{% block content %}
+<p><a>All Products</a></p>
+<h1></h1>
+
+<form method="post" class="admin-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="name">اسم المنتج</label>
+    <input id="name" name="name" type="text" value="{{values.name}}" required>
+
+    <label for="price"> DA السعر</label>
+    <input id="price" name="price" type="number" value="{{values.price}}" required>
+    <label for="description">الوصف</label>
+    <textarea id="description" name="description">{{ values.decription }}</textarea>
+    <label for="image">صور</label>
+    <input id="image" name="image" type="text" value="{{values.image}}">
+    <p class="muted">image link</p>
+
+    <label for="colors">الالوان</label>
+    <input id="colors" name="colors" type="text" value="{{values.colors}}" required>
+    <label for="sizes">الاحجام</label>
+    <input id="sizes" name="sizes" type="text" value="{{values.sizes}}" required>
+
+    <label class="check">
+    <input type="checkbox" name="is_active" {{ 'checked' if values.is_active }}>
+    Visible in the shop
+  </label>
+
+
+  {%if product and grid %}
+  <h2>Stock</h2>
+  <div class="table-wrap">
+    <table class="table stock-table">
+        <tr>
+            <th>Color</th><th>{% for s in sizes_list %}</th><th>{{ s }}</th>{%endfor%}
+        </tr>
+        {% for c in colors_list %}
+        <tr>
+            <td>{{ c }}</td>
+            {% for s in sizes_list %}
+                {% set v =grid.get((c, s)) %}
+                <td>{% if v %}<input type="number" min="0" name="stock_{{ v.id }}" value="{{ v.stock }}">{% endif %}</td>
+            {%endfor%}
+        </tr>
+        {%endfor%}
+    </table>
+  </div>
+  <p class="muted">Adding or removing colors/sizes changes rows & columns</p>
+  {%elif not product %}
+  <p class="muted">save the product, then set the stock for each color & size</p>
+  {%endif%}
+
+  <button type="submit" class="button">Save</button>
+</form>
+{%endblock%}

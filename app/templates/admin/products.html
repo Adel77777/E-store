@@ -7,29 +7,32 @@
 </h1>
 
 {% if products %}
-<div>
-    <table>
+<div class="table-wrap">
+    <table class="table">
         <tr>
-            <th></th><th></th><th></th><th></th><th></th><th></th>
+            <th>#</th><th>Name</th><th>Price</th><th>In Stock</th><th>Visible</th><th></th>
         </tr>
         {% for p in products %}
         {% set total = p.variants|sum(attribute='stock') %}
         <tr>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
+            <td>{{ p.id }}</td>
+            <td><a href="{{ url_for('admin.product_form', product_id=p.id) }}">{{ p.name }}</a></td>
+            <td>{{ "{:,.0f}".format(p.price) }} DA</td>
             <td>
-                <div>
-                    <a></a>
+                {% if total == 0 %}<span class="status status-cancelled">Sold out</span>
+                {% else %}{{ total }}{% endif %}
+            </td>
+            <td>{{ 'Yes' if p.is_active else 'Hidden' }}</td>
+            <td>
+                <div class="row-action">
+                    <a href="{{url_for('admin.product_form', product_id=p.id)}}">Edit</a>
                     <form method="post", action="{{ url_for('admin.product_toggle', product_id=p.id) }}", class="inline">
-                        <input>
-                        <button></button>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="link-button">{{ 'Hide' if p.is_active else 'Show' }}</button>
                     </form>
                     <form method="post", action="{{ url_for('admin.product_delete', product_id=p.id) }}", class="inline", onsubmit="return confirm('Do you want to delete this product?!');">
-                        <input>
-                        <button></button>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="link-button danger">Delete</button>
                     </form>
                 </div>
             </td>
