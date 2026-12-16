@@ -112,6 +112,7 @@ def update_status(order_id):
     flash(f"Order #{order.id} status update to {new_status}.")
     return back
 
+
 @admin.route('/products')
 @login_required
 def products():
@@ -141,6 +142,53 @@ def read_color_blocks(form,sizes):
             blocks.append({'name':name, 'quantity':quantity, 'sizes':per_size})
     return blocks
 
+def validate_blocks(blocks):
+    if not blocks:
+        return "Ajouter au moin une couleur avec quantité"
+    seen = set()
+    for b in blocks:
+        if not b['name'] :
+            return "Ajouter le nom de couleur"
+        if b['name'].lower() in seen:
+            return f'{b['name']} apparait deux fois'
+        seen.add(b['name'].lower())
+        if not b['quantity'].isdigit() or int(b['quantity']) <= 0:
+            return f"Entrer le nombre total pour cette {b['name']}."
+        if any (n < 0 for n in b['sizes'].values()):
+            return f"{b['name']} les tailles ne devrait pas etre négative"
+        distributed = sum(b['sizes'].values())
+        if distributed != int(b['quantity']):
+            return (f'{b['name']}: le total est {b['quantity']} pairs mais vous avez distribuer' 
+                                f'{distributed}  à travèrs les tailles')
+    return None
+
+def blocks_from_products(product):
+    by_color = ()
+    for v in product.variants:
+        if v.stock > 0:
+            by_color.setdefault(v.color, {})[v.size] = v.stock
+    return [{'name': color, 'quantity': str(sum(per_size.values())), 'sizes':per_size}
+            for color, per_size in sorted(by_color.items())]
+
+def apply_block(product, blocks):
+    wanted = {}
+    for b in blocks:
+        for size, n in b['sizes'].items():
+            wanted[(b["name"].lower(), size)] = (b["name"], n)
+    keep_colors = {b["name"].lower() for b in blocks}
+
+    for v in list(product.variants):
+        key = (v.color.lower(), v.size)
+        if v.color.lower() not in keep_colors:
+            product.variants.remove(v)
+        elif key in wanted:
+            v.color, v.stock = wanted.pop(key)
+        else:
+            v.stock = 0
+    for (_, size), (name, n) in wanted.items():
+        product.variants.append(Variant(color=name, size=size, stock=n))
+
+
 
 @admin.route('/products/new', methods=['GET', 'POST'])
 @admin.route('/products/<int:product_id>/edit', methods=['GET', 'POST'])
@@ -149,68 +197,7 @@ def product_form(product_id=None):
     product = db.get_or_404(Product, product_id) if product_id else None
     is_new = product is None
 
-    if request.method == 'POST':
-        values = {f: request.form.get(f,"").strip() for f in FORM_FIELDS}
-        values['is_active'] = 'is_active' in request.form
-        price = request.form.get('price', type=int)
-        colors = parse_colors(values['colors'])
-        sizes = parse_sizes(values['sizes'])
-
-        error = None
-        if not values['name'] or len(values['name']) > 120:
-            error = 'enter a name.'
-        elif price is None or price <= 0:
-            error = 'enter a valid price.'
-        elif not colors or any(len(c) > 30 for c in colors):
-            error = 'choose at least one color.'
-        elif not sizes:
-            error = 'choose a size.'
-        elif len(colors) * len(sizes) > 200:
-            error = "Too many color and size combinations."
-        elif len(values["image"]) > 300:
-            error = "The image link is too long."
-
-        if error:
-            flash(error)
-            return render_template('admin/product_form.html', product=product, values=values, **stock_context(product))
-        if is_new:
-            product = Product()
-            db.session.add(product)
-
-        product.name = values['name']
-        product.price = price
-        product.description = values['description']
-        product.image = values['image'] or None
-        product.is_active = values['is_active']
-
-    # stock numbers
-        for v in product.variants:
-            quantity = request.form.get(f'stock_{v.id}', type = int)
-            if quantity is not None:
-                v.stock = max(quantity, 0)
-
-        keep_colors = {c.lower() for c in colors}
-        for v in list(product.variants):
-            if v.color not in keep_colors or v.sizes not in sizes:
-                product.variants.remove(v)
-
-    # adding new colors/sizes combination when stock is 0
-
-        existing = {(v.color.lower(), v.size) for v in product.variants}
-        for color in colors:
-            for size in sizes:
-                if (color.lower(), size) not in existing:
-                    product.variants.append(Variant(color=color, size=size, stock=0))
-
-        db.session.commit()
-
-        if is_new:
-            flash('Produit created, add colors & sizes for each stock')
-            return redirect(url_for('admin.product_form', product_id=product_id))
-        flash('Product successfuly saved.')
-        return redirect(url_for('admin.products'))
-
-    return render_template('admin/product_form.html', product=product, values=form_values(product), **stock_context(product))
+    
 
 @admin.route('/product/<int:product_id>/toggle', methods=['POST'])
 @login_required
