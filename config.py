@@ -19,4 +19,6 @@ class Config:
 
     WTF_CSRF_TIME_LIMIT = None
 
+    SIZES = list(range(36, 45))
+
     

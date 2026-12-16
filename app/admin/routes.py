@@ -1,9 +1,11 @@
 from functools import wraps
-from flask import Blueprint, request, url_for, redirect, flash, session, render_template
+from flask import Blueprint, request, url_for, redirect, flash, session, render_template, current_app
 from werkzeug.security import check_password_hash
 from ..extensions import db
 from sqlalchemy import func
 from ..models import Admin, Order, Product, Variant, OrderItem
+import re
+
 
 admin = Blueprint('admin', __name__)
 
@@ -110,68 +112,34 @@ def update_status(order_id):
     flash(f"Order #{order.id} status update to {new_status}.")
     return back
 
-
-FORM_FIELDS = ('name', 'price', 'description', 'image', 'colors', 'sizes')
-
-
-def parse_colors(text):
-    seen = {}
-    for part in text.split(","):
-        name = part.strip()
-        if name and name.lower() not in seen:
-            seen[name.lower()] = name
-    return list(seen.values())
-
-
-def parse_sizes(text):
-        sizes = set()
-        for token in text.replace(" ", "").split(","):
-            if not token:
-                continue
-            if "-" in token:
-                start, _, end = token.partition("-")
-                if not (start.isdigit() and end.isdigit()):
-                    return None
-                start, end = int(start), int(end)
-                if start > end:
-                    return None
-                sizes.update(range(start, end + 1))
-            elif token.isdigit():
-                sizes.add(int(token))
-            else:
-                return None
-        if any(s < 15 or s > 60 for s in sizes):
-            return None
-        return sorted(sizes)
-
-
-def form_values(product):
-    if product is None:
-        return {'name': '', 'price': '', 'description': '',
-                'image': '', 'colors': '', 'sizes': '', 'is_active': True}
-    return {
-        'name': product.name,
-        'price': product.price,
-        'description': product.description or '',
-        'image': product.image or '',
-        'colors': ', '.join(sorted({v.color for v in product.variants})),
-        'sizes': ', '.join(str(s) for s in sorted({v.size for v in product.variants})),
-        'is_active': product.is_active, 
-    }
-
-def stock_context(product):
-    variants = product.variants if product else []
-    return {
-        'colors_list': sorted({v.color for v in variants}),
-        'sizes_list': sorted({v.size for v in variants}),
-        'grid': {(v.color, v.size): v for v in variants},
-    }
-
 @admin.route('/products')
 @login_required
 def products():
     items = Product.query.order_by(Product.id.desc()).all()
     return render_template('admin/products.html', products=items)
+
+COLOR_KEY = re.compile(r"^color-(\d+)-name$")
+
+def read_color_blocks(form,sizes):
+    indexes = []
+    for key in form:
+        match = COLOR_KEY.match(key)
+        if match:
+            indexes.append(int(match.group(1)))
+    indexes.sort()
+
+    blocks = []
+    for i in indexes:
+        name = form.get(f'color-{i}-name', '').strip()
+        quantity = form.get(f'color-{i}-quantity', '').strip()
+        per_size = {}
+        for s in sizes:
+            n = form.get(f'color-{i}-size-{s}', type=int)
+            if n:
+                per_size[s] = n
+        if name or quantity or per_size:
+            blocks.append({'name':name, 'quantity':quantity, 'sizes':per_size})
+    return blocks
 
 
 @admin.route('/products/new', methods=['GET', 'POST'])
@@ -212,7 +180,7 @@ def product_form(product_id=None):
         product.name = values['name']
         product.price = price
         product.description = values['description']
-        product.image = values['image'] or "https://placehold.co/600x600/png?text=No+photo"
+        product.image = values['image'] or None
         product.is_active = values['is_active']
 
     # stock numbers
@@ -223,7 +191,7 @@ def product_form(product_id=None):
 
         keep_colors = {c.lower() for c in colors}
         for v in list(product.variants):
-            if v.color not in keep_colors or v.size not in sizes:
+            if v.color not in keep_colors or v.sizes not in sizes:
                 product.variants.remove(v)
 
     # adding new colors/sizes combination when stock is 0
@@ -253,6 +221,8 @@ def product_toggle(product_id):
     flash(f'{product.name} is now {'visible' if product.is_active else 'hidden'}')
     return redirect(url_for('admin.products'))
 
+#Deleting a product
+
 @admin.route('/products/<int:product_id>/delete', methods=['POST'])
 @login_required
 def product_delete(product_id):
@@ -265,6 +235,8 @@ def product_delete(product_id):
     db.session.commit()
     flash(f'{name} deleted.')
     return redirect(url_for('admin.products'))
+
+
 
 
     
