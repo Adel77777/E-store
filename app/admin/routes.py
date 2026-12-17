@@ -56,14 +56,18 @@ STATUSES = ['new', 'processing', 'shipped', 'delivered', 'cancelled']
 def stock_adjust(order, direction):
     lines = []
     for item in order.items:
-        variant = Variant.query.filter_by(product_id=item.product_id, color=item.color, size=item.size).first()
-        lines.append((variant, item.quantity))
+        variant = None
+        if item.product_id:
+            variant = (Variant.query.filter(Variant.product_id == item.product_id, func.lower(Variant.color) == (item.color or "").lower(), Variant.size == item.size).first())
+        lines.append((variant, item))
 
-    if direction < 0 and any(v is None or v.stock < quantity for v, quantity in lines):
+    if direction < 0 and any(v is None or v.stock < i.quantity for v, i in lines):
         return False
-    for variant, quantity in lines:
+    for variant, item in lines:
         if variant is not None:
-            variant.stock += direction * quantity
+            variant.stock += direction * item.quantity
+        elif direction > 0 and item.product_id and db.session.get(Product, item.product_id):
+            db.session.add(Variant(product_id=item.product_id, color=item.color, size=item.size, stock=item.quantity))
     return True
 
 @admin.route('/orders')
@@ -163,7 +167,7 @@ def validate_blocks(blocks):
     return None
 
 def blocks_from_products(product):
-    by_color = ()
+    by_color = {}
     for v in product.variants:
         if v.stock > 0:
             by_color.setdefault(v.color, {})[v.size] = v.stock
@@ -197,7 +201,63 @@ def product_form(product_id=None):
     product = db.get_or_404(Product, product_id) if product_id else None
     is_new = product is None
 
+    sizes = set(current_app.config['SIZES'])
+    if product:
+        sizes != {v.size for v in product.variants}
+    sizes = sorted(sizes)
+
+    if product:
+        values = {
+            "name":product.name, "price": int(product.price),
+            "description": product.description, "image": product.image,
+            "is_active": product.is_active
+        }
+        blocks = blocks_from_products(product)
+    else:
+        values = {"name": "", "price": "", "description": "", "image": "", "is_active": True}
+        blocks = []
     
+    if request.method == 'POST':
+        values = {
+            "name": request.form.get("name", "").strip(),
+            "price": request.form.get("price", "").strip(),
+            "description": request.form.get("description", "").strip(),
+            "image": request.form.get("image", "").strip(),
+            "is_active": "is_active" in request.form
+        }
+        price = request.form.get('price', type=float)
+        blocks = read_color_blocks(request.form, sizes)
+        
+        error = None
+        if not values['name']:
+            error = "Entrer un nom de couleur"
+        elif price is None or price <= 0:
+            error = "Entrer le prix du produit"
+        else:
+            error = validate_blocks(blocks)
+
+
+        if error:
+            flash(error)
+            return render_template('admin/product_form.html', product=product, values=values, sizes=sizes, blocks=blocks)
+
+        if is_new:
+            product = Product()
+            db.session.add(product)
+
+        product.name = values['name']
+        product.price = values['price']
+        product.description = values['description']
+        product.image = values['image']
+        product.is_active = values['is_active']
+        apply_block(product, blocks)
+        db.session.commit()
+
+        flash('Produit créer.' if is_new else 'Produit sauvgardé')
+
+        return redirect(url_for('admin.products'))
+
+    return render_template('admin/product_form.html', product=product, values=values, sizes=sizes, blocks=blocks)
 
 @admin.route('/product/<int:product_id>/toggle', methods=['POST'])
 @login_required

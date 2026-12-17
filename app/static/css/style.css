@@ -115,11 +115,24 @@ a { color: inherit; text-decoration: none; }
 }
 .admin-form .check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
 .admin-form .button { border: 0; cursor: pointer; margin-top: 1.25rem; font-size: 1.05rem; }
-.admin-form .stock-table input[type="number"] {
-  width: 4.5rem; padding: .4rem; text-align: center; font-size: 1rem;
-  border: 1px solid var(--border); border-radius: 6px;
-}
 
 .button.small { padding: .4rem .8rem; font-size: .9rem; margin-left: .75rem; vertical-align: middle; }
 .row-actions { display: flex; gap: .75rem; align-items: center; }
 .link-button.danger { color: #b91c1c; }
+
+.color-block { border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1rem; margin: 1rem 0; }
+.color-head { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.color-head input[data-field="name"] { flex: 2; min-width: 8rem; width: auto; }
+.color-head input[data-field="qty"] { flex: 1; min-width: 6rem; width: auto; }
+.size-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr));
+  gap: .5rem; margin-top: .75rem; }
+.size-grid label { display: block; margin: 0; font-weight: 400; text-align: center;
+  font-size: .85rem; color: var(--muted); }
+.size-grid input { margin-top: .2rem; padding: .5rem; text-align: center; }
+.tally { margin: .75rem 0 0; font-weight: 600; font-size: .9rem; color: var(--muted); }
+.tally.ok { color: #166534; }
+.tally.warn { color: #92400e; }
+.tally.bad { color: #b91c1c; }
+.button-outline { background: none; border: 1px dashed var(--accent); color: var(--accent);
+  padding: .6rem 1rem; border-radius: var(--radius); cursor: pointer; font-size: 1rem; }

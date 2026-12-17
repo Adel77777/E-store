@@ -1,10 +1,10 @@
 {% extends 'admin/base_admin.html' %}
 {% block title %}{{ 'Edit product' if product else 'New product' }}{% endblock %}
 {% block content %}
-<p><a>All Products</a></p>
-<h1></h1>
+<p><a href="{{ url_for('admin.products')}}">&larr; All Products</a></p>
+<h1>{{ 'Edit Product' if product else 'New Product' }}</h1>
 
-<form method="post" class="admin-form">
+<form method="post" class="admin-form" id="product-form" data-blocks="{{ blocks|tojson }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <label for="name">اسم المنتج</label>
@@ -18,40 +18,94 @@
     <input id="image" name="image" type="text" value="{{values.image}}">
     <p class="muted">image link</p>
 
-    <label for="colors">الالوان</label>
-    <input id="colors" name="colors" type="text" value="{{values.colors}}" required>
-    <label for="sizes">الاحجام</label>
-    <input id="sizes" name="sizes" type="text" value="{{values.sizes}}" required>
-
     <label class="check">
     <input type="checkbox" name="is_active" {{ 'checked' if values.is_active }}>
     Visible in the shop
-  </label>
+    </label>
 
-
-  {%if product and grid %}
-  <h2>Stock</h2>
-  <div class="table-wrap">
-    <table class="table stock-table">
-        <tr>
-            <th>Color</th><th>{% for s in sizes_list %}</th><th>{{ s }}</th>{%endfor%}
-        </tr>
-        {% for c in colors_list %}
-        <tr>
-            <td>{{ c }}</td>
-            {% for s in sizes_list %}
-                {% set v =grid.get((c, s)) %}
-                <td>{% if v %}<input type="number" min="0" name="stock_{{ v.id }}" value="{{ v.stock }}">{% endif %}</td>
-            {%endfor%}
-        </tr>
-        {%endfor%}
-    </table>
-  </div>
-  <p class="muted">Adding or removing colors/sizes changes rows & columns</p>
-  {%elif not product %}
-  <p class="muted">save the product, then set the stock for each color & size</p>
-  {%endif%}
-
-  <button type="submit" class="button">Save</button>
+    <div id="color-blocks"></div>
+    <button type="button" id="add-color" class="button-outline">+ Ajouter une couleur</button>
+    <button type="submit" class="button">Save</button>
 </form>
+
+<template id="color-template">
+  <div class="color-block">
+    <div class="color-head">
+      <input type="text" data-field="name" placeholder="Couleur" maxlength="30">
+      <input type="number" data-field="quantity" min="1" placeholder="Totale">
+      <button type="button" class="link-button danger" data-remove>Remove</button>
+    </div>
+    <div class="size-grid">
+      {% for s in sizes %}
+      <label><span>{{ s }}</span>
+        <input type="number" min="0" data-field="size" data-size="{{ s }}">
+      </label>
+      {% endfor %}
+    </div>
+    <p class="tally" data-tally></p>
+  </div>
+</template>
+
+<script>
+const container = document.querySelector("#color-blocks");
+const tpl = document.querySelector("#color-template");
+const form = document.querySelector("#product-form");
+let nextIndex = 0;
+
+function updateTally(node) {
+  const total = parseInt(node.querySelector('[data-field="quantity"]').value, 10) || 0;
+  let used = 0;
+  node.querySelectorAll('[data-field="size"]').forEach(inp => {
+    used += parseInt(inp.value, 10) || 0;
+  });
+  const left = total - used;
+  const out = node.querySelector("[data-tally]");
+
+  if (total === 0 && used === 0) {
+    out.textContent = "Enter the total, then split it across the sizes.";
+    out.className = "tally";
+  } else if (left === 0) {
+    out.textContent = `All ${total} pairs distributed`;
+    out.className = "tally ok";
+  } else if (left > 0) {
+    out.textContent = `${left} left to distribute (of ${total})`;
+    out.className = "tally warn";
+  } else {
+    out.textContent = `${-left} too many (the total is ${total})`;
+    out.className = "tally bad";
+  }
+}
+
+function addBlock(data) {
+  const i = nextIndex++;
+  const node = tpl.content.firstElementChild.cloneNode(true);
+  const nameInput = node.querySelector('[data-field="name"]');
+  const quantityInput = node.querySelector('[data-field="quantity"]');
+  nameInput.name = `color-${i}-name`;
+  quantityInput.name = `color-${i}-quantity`;
+
+  node.querySelectorAll('[data-field="size"]').forEach(inp => {
+    inp.name = `color-${i}-size-${inp.dataset.size}`;
+    if (data && data.sizes[inp.dataset.size]) inp.value = data.sizes[inp.dataset.size];
+  });
+  if (data) {
+    nameInput.value = data.name;
+    qtyInput.value = data.qty;
+  }
+
+  node.addEventListener("input", () => updateTally(node));
+  node.querySelector("[data-remove]").addEventListener("click", () => node.remove());
+  container.appendChild(node);
+  updateTally(node);
+}
+
+document.querySelector("#add-color").addEventListener("click", () => addBlock());
+
+const initial = JSON.parse(form.dataset.blocks || "[]");
+if (initial.length) {
+  initial.forEach(block => addBlock(block));
+} else {
+  addBlock();
+}
+</script>
 {%endblock%}
