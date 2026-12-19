@@ -1,6 +1,9 @@
 venv/
+.venv/
 __pycache__/
-instance/
+*.pyc
 .env
+instance/
 *.db
 .vscode/
+app/static/uploads/

@@ -5,6 +5,7 @@ from ..extensions import db
 from sqlalchemy import func
 from ..models import Admin, Order, Product, Variant, OrderItem
 import re
+from ..image import save_product_image, delete_product_image
 
 
 admin = Blueprint('admin', __name__)
@@ -51,7 +52,7 @@ def dashboard():
     recent = Order.query.order_by(Order.created_at.desc()).limit(5).all()
     return render_template('admin/dashboard.html', stats=stats, recent=recent)
 
-STATUSES = ['new', 'processing', 'shipped', 'delivered', 'cancelled']
+STATUSES = ['new', 'shipped', 'delivered', 'cancelled']
 
 def stock_adjust(order, direction):
     lines = []
@@ -240,18 +241,30 @@ def product_form(product_id=None):
         if error:
             flash(error)
             return render_template('admin/product_form.html', product=product, values=values, sizes=sizes, blocks=blocks)
+        new_image = None
+        upload = request.files.get('photo')
+        if upload and upload.filename:
+            try:
+                new_image = save_product_image(upload)
+            except ValueError as e:
+                flash(str(e))
+                return render_template('admin/product_form.html', product=product, values=values, sizes=sizes, blocks=blocks)
+            
 
         if is_new:
             product = Product()
             db.session.add(product)
+        old_image = product.image
 
         product.name = values['name']
         product.price = values['price']
         product.description = values['description']
-        product.image = values['image']
+        product.image = (new_image or values['image'] or "https://placehold.co/600x600/png?text=No+photo")
         product.is_active = values['is_active']
         apply_block(product, blocks)
         db.session.commit()
+        if old_image and old_image != product.image:
+            delete_product_image(old_image)
 
         flash('Produit créer.' if is_new else 'Produit sauvgardé')
 
@@ -278,8 +291,10 @@ def product_delete(product_id):
     if OrderItem.query.filter_by(product_id=product_id).first():
         flash('this product has orders, hide it instead')
         return redirect(url_for('admin.products'))
+    image = product.image
     db.session.delete(product)
     db.session.commit()
+    delete_product_image(image)
     flash(f'{name} deleted.')
     return redirect(url_for('admin.products'))
 

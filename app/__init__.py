@@ -15,6 +15,10 @@ def create_app():
     app.register_blueprint(main)
     app.register_blueprint(admin, url_prefix='/admin')
 
+    @app.errorhandler(413)
+    def too_large(e):
+        return "the file is too big. choose a smaller photo", 413
+
     @app.context_processor
     def inject_shop():
         return {"shop_name": app.config["SHOP_NAME"], "accent_color": app.config["ACCENT_COLOR"],

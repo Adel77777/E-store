@@ -4,19 +4,22 @@
 <p><a href="{{ url_for('admin.products')}}">&larr; All Products</a></p>
 <h1>{{ 'Edit Product' if product else 'New Product' }}</h1>
 
-<form method="post" class="admin-form" id="product-form" data-blocks="{{ blocks|tojson }}">
+<form method="post" class="admin-form" id="product-form" data-blocks="{{ blocks|tojson }}" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <label for="name">اسم المنتج</label>
+    <label for="name">Produit</label>
     <input id="name" name="name" type="text" value="{{values.name}}" required>
 
-    <label for="price"> DA السعر</label>
+    <label for="price"> Prix DA</label>
     <input id="price" name="price" type="number" value="{{values.price}}" required>
-    <label for="description">الوصف</label>
+    <label for="description">description</label>
     <textarea id="description" name="description">{{ values.decription }}</textarea>
-    <label for="image">صور</label>
-    <input id="image" name="image" type="text" value="{{values.image}}">
-    <p class="muted">image link</p>
+    <label for="photo">photos</label>
+    {%if values.image %}
+      <img src="{{ values.image}}" alt="" class="photo-preview">
+    {%endif%}
+    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+    <p class="muted">JPG, PNG or WEBP, up to 8 MB</p>
 
     <label class="check">
     <input type="checkbox" name="is_active" {{ 'checked' if values.is_active }}>
