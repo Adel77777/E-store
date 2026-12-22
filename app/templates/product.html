@@ -2,14 +2,25 @@
 {% block title %}{{ product.name }} - {{ shop_name }}{% endblock %}
 {% block content %}
 <div class="product-page">
-    <img class="product-img" src="{{ product.image }}" alt="{{ product.name }}">
+    <div id="gallery" class="gallery">
+        <img id="main-img" class="main-img" src="{{ images[0].url }}" alt="{{ product.name }}">
+        {% if images|length > 1 %}
+        <div class="thumbs">
+            {% for img in images %}
+            <button type="button" class="thumb {{ 'active' if loop.first }}" data-src="{{ img.url }}" data-color="{{ img.color }}">
+                <img src="{{ img.url }}" alt="" loading="lazy">
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
     <div>
         <h1>{{ product.name }}</h1>
         <p class="price">{{ "{:,}".format(product.price) }} DA</p>
         <p>{{ product.description }}</p>
 
         {% if colors %}
-        <form method="POST" action="{{ url_for('main.create_order') }}" class="order-form">
+        <form method="POST" action="{{ url_for('main.create_order') }}" class="order-form" data-available='{{ available|tojson }}'>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="product_id" value="{{product.id}}">
             <input type="hidden" name="color" id="color-input" >

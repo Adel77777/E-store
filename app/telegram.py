@@ -16,7 +16,7 @@ def send_telegram_message(text):
         r.raise_for_status()
         return True
     except requests.exceptions.RequestException as e:
-        current_app.logger.error("Telegram failed: %s", type(err).__name__)
+        current_app.logger.error("Telegram failed: %s", type(e).__name__)
         return False
 
 def notify_new_order(order):

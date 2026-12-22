@@ -36,7 +36,16 @@ def product(product_id):
     in_stock = [v for v in item.variants if v.stock > 0]
     colors = sorted({v.color for v in in_stock})
     sizes = sorted({v.size for v in in_stock})
-    return render_template('product.html', product=item, colors=colors, sizes=sizes, wilayas=WILAYAS)
+    images = [{"url": i.url, "color": (i.color or "").strip().lower()} for i in item.images]
+    available = {}
+    for v in item.variants:
+        if v.stock > 0:
+            available.setdefault(v.color, []).append(v.size)
+    for sizes_list in available.values():
+        sizes_list.sort()
+    if not images:
+        images = [{"url": item.image, "color": ""}]
+    return render_template('product.html', product=item, colors=colors, sizes=sizes, wilayas=WILAYAS, images=images, available=available)
 
 @main.route('/order', methods=['POST'])
 def create_order():

@@ -14,12 +14,21 @@
     <input id="price" name="price" type="number" value="{{values.price}}" required>
     <label for="description">description</label>
     <textarea id="description" name="description">{{ values.decription }}</textarea>
-    <label for="photo">photos</label>
-    {%if values.image %}
-      <img src="{{ values.image}}" alt="" class="photo-preview">
+    <label for="photos">Photos</label>
+    {%if general_images %}
+    <div class="photo-list">
+      {% for img in general_images %}
+      <label class="photo-item">
+        <img src="{{ img.url }}" alt="">
+        <span><input type="checkbox" name="delete_image" value="{{ img.id }}"> Remove {% if img.color %} ({{ img.color }}){%endif%}</span>
+      </label>
+      {%endfor%}
+    </div>
     {%endif%}
-    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
-    <p class="muted">JPG, PNG or WEBP, up to 8 MB</p>
+    <input id="photos" name="photos" type="file" multiple accept="image/jpeg,image/png,image/webp">
+    <p class="muted">JPG, PNG or WEBP, up to 64 MB</p>
+    <label for="image">Or an image link</label>
+    <input id="image" name="image" type="text" value="{{ values.image }}">
 
     <label class="check">
     <input type="checkbox" name="is_active" {{ 'checked' if values.is_active }}>
@@ -44,6 +53,12 @@
         <input type="number" min="0" data-field="size" data-size="{{ s }}">
       </label>
       {% endfor %}
+    </div>
+    <div class="color-photos">
+      <label>Photos of this color
+      <input type="file" data-field="photos" multiple accept="image/jpeg,image/png,image/webp">
+      </label>
+    <div class="photo-list" data-existing></div>
     </div>
     <p class="tally" data-tally></p>
   </div>
@@ -86,6 +101,25 @@ function addBlock(data) {
   const quantityInput = node.querySelector('[data-field="quantity"]');
   nameInput.name = `color-${i}-name`;
   quantityInput.name = `color-${i}-quantity`;
+  
+  const photosInput = node.querySelector('[data-field="photos"]');
+  photosInput.name = `color-${i}-photos`;
+  const existing = node.querySelector("[data-existing]");
+  ((data && data.images) || []).forEach(img => {
+    const label = document.createElement("label");
+    label.className = "photo-item";
+    const pic = document.createElement("img");
+    pic.src = img.url;
+    pic.alt = "";
+    const span = document.createElement("span");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.name = "delete_image";
+    box.value = img.id;
+    span.append(box, " Remove");
+    label.append(pic, span);
+    existing.appendChild(label);
+  });
 
   node.querySelectorAll('[data-field="size"]').forEach(inp => {
     inp.name = `color-${i}-size-${inp.dataset.size}`;

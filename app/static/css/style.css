@@ -140,5 +140,25 @@ a { font-weight:700; color: var(--accent2); text-decoration: none; }
 .button-outline { background: none; border: 1px dashed var(--accent); color: var(--accent);
   padding: .6rem 1rem; border-radius: var(--radius); cursor: pointer; font-size: 1rem; }
 
+/* ######################################### - PHOTOS STYLES - ############################################*/  
+
 .photo-preview { display: block; width: 120px; height: 120px; object-fit: cover;
 border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: .5rem; }
+
+.photo-list { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.photo-item { display: block; width: 90px; margin: 0; font-weight: 400;
+  font-size: .8rem; text-align: center; }
+.photo-item img { width: 90px; height: 90px; object-fit: cover;
+  border-radius: var(--radius); border: 1px solid var(--border); }
+.photo-item input { width: auto; margin-right: .25rem; }
+.color-photos { margin-top: .75rem; }
+
+.gallery .main-img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover;
+  border-radius: var(--radius); }
+.thumbs { display: flex; gap: .5rem; margin-top: .5rem; overflow-x: auto; }
+.thumb { flex: 0 0 64px; width: 64px; height: 64px; padding: 0; background: none;
+  border: 2px solid transparent; border-radius: 8px; overflow: hidden;
+  cursor: pointer; opacity: .65; }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb.active { border-color: var(--accent); opacity: 1; }
+.thumb.match { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }

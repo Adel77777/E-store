@@ -7,3 +7,4 @@ instance/
 *.db
 .vscode/
 app/static/uploads/
+migrate_image.py

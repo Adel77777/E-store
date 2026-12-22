@@ -3,9 +3,9 @@ from flask import Blueprint, request, url_for, redirect, flash, session, render_
 from werkzeug.security import check_password_hash
 from ..extensions import db
 from sqlalchemy import func
-from ..models import Admin, Order, Product, Variant, OrderItem
+from ..models import Admin, Order, Product, Variant, OrderItem, ProductImage
 import re
-from ..image import save_product_image, delete_product_image
+from ..image import save_product_image, delete_product_image, URL_PREFIX
 
 
 admin = Blueprint('admin', __name__)
@@ -144,7 +144,7 @@ def read_color_blocks(form,sizes):
             if n:
                 per_size[s] = n
         if name or quantity or per_size:
-            blocks.append({'name':name, 'quantity':quantity, 'sizes':per_size})
+            blocks.append({'index':i, 'name':name, 'quantity':quantity, 'sizes':per_size})
     return blocks
 
 def validate_blocks(blocks):
@@ -194,6 +194,26 @@ def apply_block(product, blocks):
         product.variants.append(Variant(color=name, size=size, stock=n))
 
 
+MAX_IMAGES = 12
+
+def uploaded_files(field):
+    return [f for f in request.files.getlist(field) if f and f.filename]
+
+def attach_images(product, blocks):
+    for b in blocks:
+        b["images"] = []
+    if product is None:
+        return []
+    by_name = {b["name"].lower(): b for b in blocks}
+    general = []
+    for img in product.images:
+        item = {"id": img.id, "url": img.url, "color": img.color or ""}
+        block = by_name.get((img.color or "").lower())
+        if block:
+            block["images"].append(item)
+        else:
+            general.append(item)
+    return general
 
 @admin.route('/products/new', methods=['GET', 'POST'])
 @admin.route('/products/<int:product_id>/edit', methods=['GET', 'POST'])
@@ -208,15 +228,20 @@ def product_form(product_id=None):
     sizes = sorted(sizes)
 
     if product:
+        own_upload = (product.image or "").startswith(URL_PREFIX)
         values = {
             "name":product.name, "price": int(product.price),
-            "description": product.description, "image": product.image,
+            "description": product.description, "image": "" if own_upload else (product.image or ""),
             "is_active": product.is_active
         }
         blocks = blocks_from_products(product)
     else:
         values = {"name": "", "price": "", "description": "", "image": "", "is_active": True}
         blocks = []
+
+    def page():
+        general = attach_images(product, blocks)
+        return render_template('admin/product_form.html', product=product, sizes=sizes, values=values, blocks=blocks, general_images=general)
     
     if request.method == 'POST':
         values = {
@@ -234,43 +259,69 @@ def product_form(product_id=None):
             error = "Entrer un nom de couleur"
         elif price is None or price <= 0:
             error = "Entrer le prix du produit"
+        elif len(values["image"]) > 300:
+            error = "The image link is too long."
         else:
             error = validate_blocks(blocks)
 
 
         if error:
             flash(error)
-            return render_template('admin/product_form.html', product=product, values=values, sizes=sizes, blocks=blocks)
-        new_image = None
-        upload = request.files.get('photo')
-        if upload and upload.filename:
-            try:
-                new_image = save_product_image(upload)
-            except ValueError as e:
-                flash(str(e))
-                return render_template('admin/product_form.html', product=product, values=values, sizes=sizes, blocks=blocks)
-            
-
+            return page()
+        delete_ids = set(request.form.getlist("delete_image", type=int))
+        uploads = [(None, f) for f in uploaded_files("photos")]
+        for b in blocks:
+            uploads += [(b["name"], f) for f in uploaded_files(f"color-{b['index']}-photos")]
+        current = list(product.images) if product else []
+        remaining = [i for i in current if i.id not in delete_ids]
+        if len(remaining) + len(uploads) > MAX_IMAGES:
+            flash(f"Only {MAX_IMAGES} photos can be uploaded/product.")
+            return page()
+        saved = []
+        try:
+            for color, f in uploads:
+                saved.append((color, save_product_image(f)))
+        except ValueError as e:
+            for _, url in saved:
+                delete_product_image(url)
+            flash(str(e))
+            return page()
+        
         if is_new:
             product = Product()
             db.session.add(product)
-        old_image = product.image
+        old_cover = product.image
+
+        removed_urls = []
+        for img in current:
+            if img.ids in delete_ids:
+                product.images.remove(img)
+                removed_urls.append(img.url)
+        for color, url in saved:
+            product.images.append(ProductImage(url=url, color=color, position=len(product.images)))
+
+        cover = next((i.url for i in product.images if not i.color), None)
+        if cover is None and product.images:
+            cover = product.images[0].url
 
         product.name = values['name']
         product.price = values['price']
         product.description = values['description']
-        product.image = (new_image or values['image'] or "https://placehold.co/600x600/png?text=No+photo")
+        product.image = (cover or values['image'] or "https://placehold.co/600x600/png?text=No+photo")
         product.is_active = values['is_active']
         apply_block(product, blocks)
         db.session.commit()
-        if old_image and old_image != product.image:
-            delete_product_image(old_image)
 
-        flash('Produit créer.' if is_new else 'Produit sauvgardé')
+        for url in removed_urls:
+            delete_product_image(url)
+        gallery_urls = {i.url for i in product.images}
+        if old_cover and old_cover != product.image and old_cover not in gallery_urls:
+            delete_product_image(old_cover)
 
+        flash('Produit créer.' if is_new else 'Produit saved.')
         return redirect(url_for('admin.products'))
 
-    return render_template('admin/product_form.html', product=product, values=values, sizes=sizes, blocks=blocks)
+    return page()
 
 @admin.route('/product/<int:product_id>/toggle', methods=['POST'])
 @login_required
@@ -291,10 +342,11 @@ def product_delete(product_id):
     if OrderItem.query.filter_by(product_id=product_id).first():
         flash('this product has orders, hide it instead')
         return redirect(url_for('admin.products'))
-    image = product.image
+    urls = [i.url for i in product.images] + [product.image]
     db.session.delete(product)
     db.session.commit()
-    delete_product_image(image)
+    for url in urls:
+        delete_product_image(url)
     flash(f'{name} deleted.')
     return redirect(url_for('admin.products'))
 

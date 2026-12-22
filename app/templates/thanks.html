@@ -3,7 +3,7 @@
 {% block content %}
 <section class="thanks">
     <h1>Thank you, {{order.name}}</h1>
-    <p>Your order <strong>{{order.id}}</strong> has been received. we will call you on <strong>{{order.phone}}</strong>to confirm it.</p>
+    <p>Your order <strong>{{order.id}}</strong> has been received. we will call you on <strong> " {{order.phone}} " </strong>to confirm it.</p>
 
     <ul>
         {% for i in order.items %}

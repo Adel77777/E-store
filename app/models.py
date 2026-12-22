@@ -15,6 +15,7 @@ class Product(db.Model):
     is_active = db.Column(db.Boolean, default=True)
 
     variants = db.relationship('Variant', backref='product', cascade='all, delete-orphan', lazy=True)
+    images = db.relationship("ProductImage", backref="product",cascade="all, delete-orphan",order_by="ProductImage.position, ProductImage.id")
 
 class Variant(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -32,7 +33,7 @@ class Order(db.Model):
     wilaya = db.Column(db.String(100), nullable=False)
     commune = db.Column(db.String(100), nullable=False)
     address = db.Column(db.String(200), nullable=False)
-    delivery_fee = db.Column(db.Integer, nullable=False)
+    delivery_fee = db.Column(db.Integer, nullable=False, default="stop-desk")
     total_price = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.now(timezone.utc), nullable=False)
     status = db.Column(db.String(20), default='new', nullable=False, index=True)
@@ -48,6 +49,13 @@ class OrderItem(db.Model):
     size = db.Column(db.Integer)
     quantity = db.Column(db.Integer, default=1)
     unit_price = db.Column(db.Float, nullable=False)
+
+class ProductImage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
+    url = db.Column(db.String(300), nullable=False)
+    color = db.Column(db.String(30), nullable=True)   
+    position = db.Column(db.Integer, default=0)
 
     
 
