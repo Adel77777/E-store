@@ -61,6 +61,19 @@
             <label for="commune">Commune</label>
             <input id="commune" name="commune" type="text">
 
+            <fieldset class="delivery">
+                <legend>Delivery Type</legend>
+                <label class="option">
+                    <input type="radio" name="delivery_type" value="desk" checked>
+                    <span><strong>Desk Express Delivery</strong>
+                    <small>{{ "{:,}".format(config.DELIVERY_FEE.desk) }} DA</small></span>
+                </label>
+                <label class="option">
+                    <input type="radio" name="delivery_type" value="home">
+                    <span><strong>Home Delivery</strong>
+                    </span>
+                </label>
+            </fieldset>
             <label for="address">Address</label>
             <textarea id="address" name="address" rows="2" required></textarea>
 

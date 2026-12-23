@@ -12,7 +12,7 @@ class Config:
     ACCENT_COLOR = "#FF5733"
     SHOP_DESCRIPTION = "Welcome to My_Store! We offer a wide range of products to meet your needs."
     BACKGROUND_COLOR = "#F5F5F5"
-    DELIVERY_FEE = {"home": 800, "stop-desk": 500}
+    DELIVERY_FEE = {"home": 800, "desk": 500}
 
     TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
     TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
